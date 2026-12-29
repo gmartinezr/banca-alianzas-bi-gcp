@@ -1,0 +1,35 @@
+CREATE OR REPLACE VIEW `davivienda-alianzas-bi.alianzas_marketplace.vw_alianzas_kpis` AS
+
+WITH base_mensual AS (
+  SELECT
+    DATE_TRUNC(DATE(fecha), MONTH) AS mes,
+    aliado,
+    categoria,
+    region,
+    tipo_tarjeta,
+    COUNT(transaccion_id) AS total_transacciones,
+    COUNT(DISTINCT cliente_id) AS clientes_unicos,
+    SUM(monto_bruto_cop) AS gmv_bruto_cop,
+    SUM(descuento_cop) AS total_descuentos_cop,
+    SUM(monto_neto_cop) AS ingreso_neto_cop,
+    SUM(puntos_redimidos) AS total_puntos_redimidos,
+    SUM(CASE WHEN uso_app = 1 THEN 1 ELSE 0 END) AS transacciones_app
+  FROM `davivienda-alianzas-bi.alianzas_marketplace.raw_transacciones`
+  GROUP BY 1, 2, 3, 4, 5
+),
+
+metricas_con_ventanas AS (
+  SELECT
+    *,
+    SAFE_DIVIDE(gmv_bruto_cop, total_transacciones) AS ticket_promedio_cop,
+    SAFE_DIVIDE(total_descuentos_cop, gmv_bruto_cop) AS pct_descuento_sobre_gmv,
+    SAFE_DIVIDE(transacciones_app, total_transacciones) AS pct_uso_app,
+    -- Ranking de categorías dentro de cada aliado y mes según GMV
+    DENSE_RANK() OVER (
+      PARTITION BY mes, aliado
+      ORDER BY gmv_bruto_cop DESC
+    ) AS ranking_categoria_aliado
+  FROM base_mensual
+)
+
+SELECT * FROM metricas_con_ventanas;
