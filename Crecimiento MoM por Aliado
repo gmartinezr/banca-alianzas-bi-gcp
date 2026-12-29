@@ -1,0 +1,23 @@
+WITH resumen_aliado_mes AS (
+  SELECT
+    mes,
+    aliado,
+    SUM(gmv_bruto_cop) AS gmv_mes,
+    SUM(total_transacciones) AS tx_mes,
+    SUM(total_descuentos_cop) AS descuento_mes
+  FROM `davivienda-alianzas-bi.alianzas_marketplace.vw_alianzas_kpis`
+  GROUP BY 1, 2
+)
+SELECT
+  mes,
+  aliado,
+  gmv_mes,
+  LAG(gmv_mes) OVER (PARTITION BY aliado ORDER BY mes) AS gmv_mes_anterior,
+  ROUND(
+    SAFE_DIVIDE(
+      gmv_mes - LAG(gmv_mes) OVER (PARTITION BY aliado ORDER BY mes),
+      LAG(gmv_mes) OVER (PARTITION BY aliado ORDER BY mes)
+    ) * 100, 2
+  ) AS crecimiento_mom_pct
+FROM resumen_aliado_mes
+ORDER BY aliado, mes;
