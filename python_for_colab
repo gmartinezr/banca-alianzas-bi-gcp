@@ -1,0 +1,66 @@
+import numpy as np
+import pandas as pd
+from google.colab import files
+
+N_ROWS = 20000
+np.random.seed(42)
+
+# 1. Generar fechas para todo un año
+start_date = pd.Timestamp("2026-01-01")
+dates = start_date + pd.to_timedelta(np.random.randint(0, 365, size=N_ROWS), unit="D")
+
+aliados = ["Cencosud", "Terpel", "PriceSmart", "Marketplace Davivienda"]
+aliado_probs = [0.30, 0.28, 0.22, 0.20]
+chosen_aliados = np.random.choice(aliados, size=N_ROWS, p=aliado_probs)
+
+categorias_map = {
+    "Cencosud": ["Supermercado Jumbo/Metro", "Electrohogar", "Moda y Hogar"],
+    "Terpel": ["Combustible", "Tienda Altoque", "Lubricantes"],
+    "PriceSmart": ["Despensa Mayorista", "Tecnología", "Hogar y Jardín"],
+    "Marketplace Davivienda": ["Tecnología", "Viajes y Hoteles", "Moda", "Hogar"]
+}
+
+monto_params = {
+    "Cencosud": (180000, 95000),
+    "Terpel": (95000, 45000),
+    "PriceSmart": (420000, 180000),
+    "Marketplace Davivienda": (550000, 260000)
+}
+
+descuento_pct_map = {
+    "Cencosud": (0.08, 0.20),
+    "Terpel": (0.05, 0.12),
+    "PriceSmart": (0.06, 0.15),
+    "Marketplace Davivienda": (0.10, 0.25)
+}
+
+regiones = ["Bogotá D.C.", "Antioquia", "Valle del Cauca", "Caribe", "Eje Cafetero", "Santander"]
+tarjetas = ["Visa Clásica", "Mastercard Gold", "Visa Platinum", "Diners Black", "Débito"]
+
+categorias = [np.random.choice(categorias_map[a]) for a in chosen_aliados]
+montos_brutos = [round(max(15000, np.random.normal(*monto_params[a])), -2) for a in chosen_aliados]
+descuento_rates = [np.random.uniform(*descuento_pct_map[a]) for a in chosen_aliados]
+descuentos = [round(m * r, -2) for m, r in zip(montos_brutos, descuento_rates)]
+montos_netos = [m - d for m, d in zip(montos_brutos, descuentos)]
+
+df = pd.DataFrame({
+    "transaccion_id": [f"TX-{100000 + i}" for i in range(N_ROWS)],
+    "cliente_id": [f"CL-{np.random.randint(1000, 4500)}" for _ in range(N_ROWS)],
+    "fecha": pd.to_datetime(dates).dt.strftime('%Y-%m-%d'),
+    "aliado": chosen_aliados,
+    "categoria": categorias,
+    "region": np.random.choice(regiones, size=N_ROWS, p=[0.38, 0.20, 0.14, 0.12, 0.08, 0.08]),
+    "tipo_tarjeta": np.random.choice(tarjetas, size=N_ROWS, p=[0.25, 0.25, 0.22, 0.13, 0.15]),
+    "monto_bruto_cop": montos_brutos,
+    "descuento_cop": descuentos,
+    "monto_neto_cop": montos_netos,
+    "puntos_redimidos": np.where(np.random.rand(N_ROWS) < 0.32, np.random.randint(500, 15000, size=N_ROWS), 0),
+    "uso_app": np.random.choice([1, 0], size=N_ROWS, p=[0.65, 0.35])
+})
+
+filename = "transacciones_alianzas_davivienda.csv"
+df.to_csv(filename, index=False)
+print(f"Archivo generado con {len(df)} registros. Descargando...")
+
+# Descarga directa al navegador
+files.download(filename)
